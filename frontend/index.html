@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=5" />
+  <meta name="theme-color" content="#2563eb" />
+  <title>AI MathHelper · 数学学习助手</title>
+
+  <!-- ★ 全部前端依赖来自本地 vendor/ 目录, 首次启动由 setup_vendor.py 下载 -->
+
+  <!-- Tailwind CSS (Play CDN 单文件运行时) -->
+  <script src="/assets/vendor/tailwind.js"></script>
+
+  <!-- KaTeX -->
+  <link rel="stylesheet" href="/assets/vendor/katex.min.css">
+  <script defer src="/assets/vendor/katex.min.js"></script>
+  <script defer src="/assets/vendor/auto-render.min.js"></script>
+
+  <!-- Markdown 解析 -->
+  <script src="/assets/vendor/marked.min.js"></script>
+
+  <!-- MathLive: WYSIWYG 数学公式编辑器, 自动注册 <math-field> 自定义元素 -->
+  <script defer src="/assets/vendor/mathlive.min.js"></script>
+
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+
+  <!-- ====================== 顶栏 (桌面端内容避开左侧 sidebar) ====================== -->
+  <header class="border-b bg-white sticky top-0 z-30 shadow-sm">
+    <div class="px-3 sm:px-4 md:pl-[256px] md:pr-6 py-2.5 flex items-center gap-2 sm:gap-3">
+      <!-- 移动端汉堡按钮 (打开 sidebar 抽屉) -->
+      <button id="sidebar-toggle" class="md:hidden p-2 -ml-1 rounded hover:bg-slate-100 active:bg-slate-200" aria-label="对话列表">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+        </svg>
+      </button>
+
+      <h1 class="text-base sm:text-lg font-semibold tracking-wide flex items-center gap-1 sm:gap-2 min-w-0">
+        <span class="text-blue-600">∑</span>
+        <span class="truncate">AI MathHelper</span>
+        <span class="hidden sm:inline text-xs text-slate-400 font-normal">数学学习助手</span>
+      </h1>
+
+      <div class="ml-auto flex items-center gap-2 min-w-0">
+        <!-- 移动端"新建对话"快捷入口 -->
+        <button id="new-conv-btn-mobile" class="md:hidden text-xs px-2.5 py-1.5 rounded bg-blue-600 text-white active:bg-blue-700" title="新建对话">+ 新对话</button>
+        <div id="health-indicator" class="text-[11px] sm:text-xs text-slate-500 truncate max-w-[200px]">检查中...</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 移动端 sidebar 抽屉遮罩 -->
+  <div id="sidebar-overlay" class="hidden fixed inset-0 bg-black/40 z-40 md:hidden"></div>
+
+  <!-- ========== Sidebar: 对话历史 (桌面 fixed 贴左, 移动 drawer) ========== -->
+  <aside id="sidebar" class="sidebar-drawer bg-white p-3 flex flex-col gap-2
+              md:fixed md:top-0 md:bottom-0 md:left-0 md:w-[240px] md:z-20
+              md:border-r md:pt-[3.5rem] md:rounded-none md:shadow-none">
+    <div class="flex items-center justify-between px-1 md:mt-2">
+      <h2 class="font-semibold text-sm text-slate-600">对话历史</h2>
+      <div class="flex items-center gap-1">
+        <button id="new-conv-btn" class="text-xs px-2 py-1 rounded bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800" title="新建对话">+ 新建</button>
+        <button id="sidebar-close" class="md:hidden p-1 rounded hover:bg-slate-100 active:bg-slate-200" aria-label="关闭" title="关闭">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div id="conv-list" class="flex-1 overflow-y-auto space-y-1 text-sm pr-1">
+      <div class="text-xs text-slate-400 px-2 py-3 text-center">加载中...</div>
+    </div>
+  </aside>
+
+  <!-- ====================== 主体 (桌面端 pl-240px 避开 sidebar) ====================== -->
+  <main class="md:pl-[240px]">
+    <div class="max-w-[1500px] mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 grid gap-4 sm:gap-6 lg:grid-cols-2">
+
+    <!-- ========== 中栏: 输入区 ========== -->
+    <section id="input-pane" class="space-y-3 sm:space-y-4 min-w-0">
+
+      <!-- 步骤 1: 上传图片 -->
+      <div class="bg-white rounded-xl shadow-sm border p-3 sm:p-4">
+        <h2 class="font-semibold mb-2 sm:mb-3 flex items-center gap-2 text-sm sm:text-base">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs">1</span>
+          上传手写图片
+        </h2>
+
+        <div class="space-y-3">
+          <label class="block border-2 border-dashed border-slate-300 rounded-lg p-4 sm:p-6 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50 active:bg-blue-100 transition">
+            <input id="file-input" type="file" accept="image/*" class="hidden" />
+            <div class="text-slate-500 text-sm">
+              <div class="text-2xl sm:text-3xl mb-1">📷</div>
+              <span class="hidden sm:inline">点击上传 / 拖入 / 粘贴图片</span>
+              <span class="sm:hidden">点击拍照 / 选图</span>
+              <br/>
+              <span class="text-xs text-slate-400">手写 / 打印体公式 (PNG/JPG, ≤8MB)</span>
+            </div>
+          </label>
+          <div id="image-preview-box" class="hidden">
+            <img id="image-preview" class="max-h-40 sm:max-h-48 mx-auto rounded border" />
+          </div>
+          <button id="ocr-btn" class="w-full py-2.5 rounded-lg bg-blue-600 text-white font-medium disabled:bg-slate-300 disabled:cursor-not-allowed active:bg-blue-700 transition" disabled>
+            识别公式
+          </button>
+        </div>
+      </div>
+
+      <!-- 步骤 2: 确认公式 -->
+      <div class="bg-white rounded-xl shadow-sm border p-3 sm:p-4">
+        <h2 class="font-semibold mb-2 sm:mb-3 flex items-center gap-2 text-sm sm:text-base">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs">2</span>
+          确认公式 <span class="text-xs text-slate-400 font-normal">(可编辑)</span>
+        </h2>
+
+        <!-- 数学符号工具栏 (两种模式共用; 自动换行多排显示) -->
+        <div id="latex-toolbar" class="mb-2 flex flex-wrap items-center gap-1 text-xs"></div>
+        <!-- 希腊字母面板 (默认隐藏) -->
+        <div id="greek-panel" class="hidden mb-2 grid grid-cols-7 sm:grid-cols-10 gap-1 p-2 bg-slate-50 rounded text-base"></div>
+
+        <!-- 编辑模式切换 -->
+        <div class="flex gap-2 mb-3 text-xs sm:text-sm">
+          <button type="button" class="edit-mode-btn px-3 py-1.5 rounded bg-blue-600 text-white active:bg-blue-700" data-mode="visual">✏️ 公式编辑器</button>
+          <button type="button" class="edit-mode-btn px-3 py-1.5 rounded bg-slate-100 text-slate-600 active:bg-slate-200" data-mode="latex">📐 LaTeX 源码</button>
+        </div>
+
+        <!-- 公式编辑器模式 (MathLive WYSIWYG) -->
+        <div id="mode-visual" class="space-y-2">
+          <math-field id="math-field" class="math-field"
+            math-virtual-keyboard-policy="manual"
+            placeholder="点击此处输入或修改公式"></math-field>
+          <div class="text-[11px] text-slate-500 leading-snug">
+            💡 点击公式任意位置定位光标; 工具栏点一下插入分式 / 根号 / 积分;
+            打字直接输入数字字母, 或试试快捷键 <code class="bg-slate-100 px-1 rounded">/</code>(分式) /
+            <code class="bg-slate-100 px-1 rounded">^</code>(上标) /
+            <code class="bg-slate-100 px-1 rounded">sqrt</code>(根号)。
+          </div>
+        </div>
+
+        <!-- LaTeX 源码模式 -->
+        <div id="mode-latex" class="hidden">
+          <textarea id="latex-edit" rows="3"
+            class="w-full border rounded-lg p-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+            placeholder="LaTeX 源码会出现在这里"></textarea>
+
+          <div class="mt-2 flex items-center justify-between">
+            <div class="text-xs text-slate-500">实时预览:</div>
+            <div id="latex-status" class="text-xs"></div>
+          </div>
+          <div id="latex-preview" class="mt-1 min-h-[3rem] p-3 bg-slate-50 rounded text-center text-slate-400 text-sm overflow-x-auto">
+            (预览区)
+          </div>
+          <details id="latex-error-box" class="hidden mt-1">
+            <summary class="text-xs text-red-500 cursor-pointer">▸ KaTeX 错误详情</summary>
+            <pre id="latex-error" class="text-[11px] text-red-600 bg-red-50 border border-red-200 rounded p-2 mt-1 whitespace-pre-wrap font-mono"></pre>
+          </details>
+        </div>
+      </div>
+
+      <!-- 步骤 3: 问题描述 -->
+      <div class="bg-white rounded-xl shadow-sm border p-3 sm:p-4">
+        <h2 class="font-semibold mb-2 sm:mb-3 flex items-center gap-2 text-sm sm:text-base">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-600 text-white text-xs">3</span>
+          问题或思路
+        </h2>
+        <textarea id="question" rows="3"
+          class="w-full border rounded-lg p-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-300"
+          placeholder="例如: 求这个积分, 我用了分部积分但卡住了, 帮我看看思路。"></textarea>
+        <button id="send-btn" class="mt-3 w-full py-3 rounded-lg bg-emerald-600 text-white font-semibold disabled:bg-slate-300 disabled:cursor-not-allowed active:bg-emerald-700 transition">
+          提交给 AI
+        </button>
+        <div class="text-[11px] text-slate-400 text-center mt-2 lg:hidden">
+          提交后会自动滚到下方查看回答
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== 右栏: 对话区 ========== -->
+    <section id="chat-pane" class="min-w-0">
+      <div class="bg-white rounded-xl shadow-sm border p-3 sm:p-4 min-h-[55vh] lg:min-h-[60vh] flex flex-col lg:sticky lg:top-[4.25rem] lg:max-h-[calc(100vh-5.5rem)]">
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <h2 id="conv-title" class="font-semibold truncate text-sm sm:text-base" title="">AI 回答</h2>
+          <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+            <button id="rename-conv-btn" class="text-[11px] sm:text-xs text-slate-400 hover:text-blue-500 active:text-blue-700 px-2 py-1 rounded hover:bg-slate-50" title="重命名当前对话">重命名</button>
+            <button id="delete-conv-btn" class="text-[11px] sm:text-xs text-slate-400 hover:text-red-500 active:text-red-700 px-2 py-1 rounded hover:bg-red-50" title="删除当前对话">删除</button>
+          </div>
+        </div>
+        <div id="chat-history" class="space-y-3 sm:space-y-4 flex-1 overflow-y-auto pr-1">
+          <div class="text-slate-400 text-sm text-center py-12">
+            🧮 上传公式 + 写下你的问题, 让 AI 来帮你梳理思路。
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </div><!-- /max-w-6xl 容器 -->
+  </main>
+
+  <!-- 单列堆叠时的浮动跳转按钮 (lg 以下, 由 JS 控制显隐) -->
+  <button id="scroll-fab" class="hidden fixed bottom-5 right-4 z-20 w-11 h-11 rounded-full bg-blue-600 text-white shadow-lg active:bg-blue-700 items-center justify-center" aria-label="跳转">
+    <svg id="scroll-fab-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="6 9 12 15 18 9"/>
+    </svg>
+  </button>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+# ===========================================================================
+#  AI MathHelper — 单文件部署
+#  用法:
+#    cp backend/.env.example backend/.env   # 填入 API Key
+#    docker compose up -d --build
+#    docker compose logs -f app
+#
+#  默认监听 8000 端口 (HTTP); 上生产记得套 Nginx + HTTPS, 见 deploy/README.md
+# ===========================================================================
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ai-mathhelper:latest
+    container_name: ai-mathhelper
+    restart: unless-stopped
+    # 环境变量从 backend/.env 注入; 单独的 environment 段会覆盖文件值
+    env_file:
+      - backend/.env
+    environment:
+      APP_ENV: production
+      HOST: 0.0.0.0
+      PORT: "8000"
+      UVICORN_WORKERS: "2"
+      # 默认放行所有源; 上生产建议改成具体域名, 如:
+      # CORS_ALLOW_ORIGINS: "https://your.domain"
+      CORS_ALLOW_ORIGINS: "*"
+    ports:
+      # 监听 127.0.0.1 默认仅本机; 想直接外网访问改成 "0.0.0.0:8000:8000"
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # SQLite 数据库 / 用户上传图片持久化
+      - ./data/db:/app/backend/data
+      - ./data/uploads:/app/backend/uploads
+      # vendor 持久化, 重启容器不用重新下载
+      - ./data/vendor:/app/frontend/vendor
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

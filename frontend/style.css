@@ -1,0 +1,317 @@
+/* ===========================================================================
+ *  AI MathHelper — 全局 + 移动端适配
+ *  断点 (与 Tailwind 一致):
+ *    sm: 640px
+ *    md: 768px  → sidebar 由 drawer 切到 fixed 贴左
+ *    lg: 1024px → 输入 / 聊天 由单列堆叠切到两列并排
+ * =========================================================================== */
+
+/* 防止 iOS Safari 自动放大表单字段 (字号<16px 时会触发) */
+input[type="text"], input[type="number"], input[type="file"],
+textarea, select, math-field {
+  font-size: max(16px, 1em);
+}
+
+/* 安全区适配 (iPhone 刘海屏底部) */
+body {
+  padding-bottom: env(safe-area-inset-bottom, 0);
+}
+
+/* 让 KaTeX 在小屏上不溢出 */
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25rem 0;
+  -webkit-overflow-scrolling: touch;
+}
+.katex { font-size: 1.05em; }
+
+/* ===========================================================================
+ *  Sidebar — 桌面 (md+) fixed 贴左; 移动端 (< md) drawer 滑出
+ * =========================================================================== */
+
+/* 移动端: 抽屉式 */
+@media (max-width: 767.98px) {
+  .sidebar-drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 82vw;
+    max-width: 320px;
+    z-index: 50;
+    border-radius: 0 0.75rem 0.75rem 0;
+    transform: translateX(-105%);
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    box-shadow: 6px 0 20px rgba(0, 0, 0, 0.15);
+    padding-top: max(0.75rem, env(safe-area-inset-top));
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    background: #fff;
+  }
+  .sidebar-drawer.open {
+    transform: translateX(0);
+  }
+}
+
+/* 桌面: 移除移动端 drawer 的 transform 默认值, 保持原位可见 */
+@media (min-width: 768px) {
+  .sidebar-drawer {
+    transform: none !important;
+    transition: none;
+  }
+}
+
+/* 浮动 "回到顶部" / "跳到回答" 按钮 */
+#scroll-fab {
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+#scroll-fab.show { display: flex; }
+#scroll-fab:active { transform: scale(0.92); }
+
+/* 思考过程折叠 */
+.thinking-box {
+  background: #fafafa;
+  border-left: 3px solid #cbd5e1;
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0;
+  font-size: 0.8rem;
+  color: #64748b;
+  white-space: pre-wrap;
+  max-height: 14rem;
+  overflow-y: auto;
+  word-break: break-word;
+}
+@media (max-width: 640px) {
+  .thinking-box {
+    max-height: 8rem;
+    font-size: 0.78rem;
+  }
+}
+
+/* 工具调用气泡 */
+.tool-bubble {
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  margin: 0.25rem 0;
+  font-size: 0.8rem;
+  color: #3730a3;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+}
+
+/* 用户消息气泡 */
+.msg-user {
+  background: #ecfdf5;
+  border-radius: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #d1fae5;
+  /* 气泡限制在右侧约 88% 宽度, 视觉上能区分 "用户消息" */
+  margin-left: auto;
+  max-width: 92%;
+}
+
+/* AI 回答 */
+.msg-ai {
+  background: #f8fafc;
+  border-radius: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #e2e8f0;
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .msg-user, .msg-ai {
+    padding: 0.55rem 0.75rem;
+    font-size: 0.92rem;
+  }
+}
+
+.msg-ai p { margin: 0.4rem 0; }
+.msg-ai ul, .msg-ai ol { margin: 0.4rem 0; padding-left: 1.25rem; }
+.msg-ai code:not(.katex *) {
+  background: #e2e8f0;
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.25rem;
+  font-size: 0.85em;
+}
+.msg-ai pre {
+  background: #1e293b;
+  color: #f1f5f9;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  font-size: 0.8rem;
+}
+
+/* 侧栏对话项 */
+.conv-item {
+  transition: background-color 0.12s ease;
+  border: 1px solid transparent;
+}
+.conv-item.bg-blue-50 {
+  border-color: #bfdbfe;
+}
+.conv-item .conv-title {
+  font-size: 0.85rem;
+  line-height: 1.2rem;
+}
+
+/* 流式气泡: 执行中的工具调用 */
+.tool-bubble.tool-running {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+/* 流式回答区: 给个轻微的"正在生成"光标提示 */
+.msg-streaming .answer-area::after {
+  content: "▍";
+  color: #94a3b8;
+  margin-left: 1px;
+  animation: blink 1s steps(1) infinite;
+  font-weight: 600;
+}
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* ===========================================================================
+ *  LaTeX 工具栏 (替代 MathLive 巨型虚拟键盘, 触摸友好)
+ *  - 自动换行多排显示, 不需要横向滚动
+ *  - 数学符号统一从本工具栏点击插入 (手机/平板共用)
+ *  - 按钮足够大以适配触摸 (>= 36px tap target)
+ * =========================================================================== */
+#latex-toolbar {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  background: #f8fafc;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* row-gap, column-gap */
+  gap: 0.3rem 0.25rem;
+}
+
+/* 兼容旧 buildToolbar 输出 (有 .latex-group 容器), 让组也能 wrap */
+.latex-group {
+  display: contents; /* 让组的子元素 (label + buttons) 直接参与父级 wrap */
+}
+.latex-group-label {
+  color: #94a3b8;
+  font-size: 0.7rem;
+  margin-left: 0.25rem;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+/* 首个 group 的 label 不需要左 margin */
+#latex-toolbar > .latex-group:first-child .latex-group-label,
+#latex-toolbar > .latex-group-label:first-child {
+  margin-left: 0;
+}
+.latex-sep {
+  color: #cbd5e1;
+  margin: 0 0.15rem;
+}
+.latex-btn {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.4rem;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.85rem;
+  line-height: 1;
+  min-width: 2.4rem;
+  min-height: 2.2rem;
+  color: #334155;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.12s ease;
+  /* 移动端: 禁止长按蓝色高亮, 提升点击响应 */
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.latex-btn:hover {
+  background: #2563eb;
+  color: #fff;
+  border-color: #2563eb;
+}
+.latex-btn:active {
+  transform: scale(0.96);
+  background: #1d4ed8;
+  color: #fff;
+}
+
+/* 希腊字母面板 */
+#greek-panel {
+  border: 1px solid #e2e8f0;
+}
+.latex-greek-btn {
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.35rem;
+  padding: 0.45rem 0;
+  font-size: 1.1rem;
+  min-height: 2.4rem;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.latex-greek-btn:hover {
+  background: #2563eb;
+  color: #fff;
+  border-color: #2563eb;
+}
+.latex-greek-btn:active {
+  transform: scale(0.94);
+  background: #1d4ed8;
+  color: #fff;
+}
+
+/* LaTeX 预览错误折叠 */
+#latex-error-box[open] summary {
+  color: #b91c1c;
+}
+#latex-error {
+  max-height: 10rem;
+  overflow-y: auto;
+}
+
+/* MathLive 公式编辑器外观 */
+math-field.math-field {
+  display: block;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.7rem 0.9rem;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  background: #fff;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+  /* 关键: 显式去掉 MathLive 默认底部留白 (本来是预留给虚拟键盘) */
+  --keyboard-toolbar-height: 0;
+  /* 横向超出时支持滚动 (长公式) */
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 640px) {
+  math-field.math-field {
+    min-height: 3.5rem;
+    padding: 0.55rem 0.7rem;
+    font-size: 1.15rem;
+  }
+}
+math-field.math-field:focus-within {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+  outline: none;
+}
+/* 隐藏 math-field 右下角自带的小键盘开关 (已禁用虚拟键盘) */
+math-field.math-field::part(virtual-keyboard-toggle),
+math-field.math-field::part(menu-toggle) {
+  display: none !important;
+}

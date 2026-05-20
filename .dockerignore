@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+
+# 本地环境/密钥
+.env
+.env.local
+.env.*.local
+
+# IDE/OS
+.idea/
+.vscode/
+.DS_Store
+*.log
+
+# 用户数据 (容器里以 volume 挂载, 别打进镜像)
+backend/data/
+backend/uploads/
+
+# 前端依赖 (Dockerfile 在 build 期已下载到镜像)
+# frontend/vendor/ 留给 Docker 镜像; 本机的不打进 context
+frontend/vendor/
+
+# 构建产物 / 工具产物
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# git/CI
+.git/
+.gitignore
+.github/
+
+# 文档/参考资料 (运行时不需要)
+Ref/
+*.md
+!README.md

@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+env/
+.env
+.env.local
+
+.idea/
+.vscode/
+.DS_Store
+*.log
+
+backend/uploads/
+backend/data/
+
+# 前端依赖由 setup_vendor.py 自动下载, 不进版本库
+frontend/vendor/
