@@ -12,6 +12,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      # 国内构建加速 (华为云/阿里云/清华源); 海外构建留空走官方源
+      # 想换成阿里云: APT_MIRROR=https://mirrors.aliyun.com
+      #              PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/
+      args:
+        APT_MIRROR: ${APT_MIRROR:-https://mirrors.huaweicloud.com}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.huaweicloud.com/repository/pypi/simple/}
     image: ai-mathhelper:latest
     container_name: ai-mathhelper
     restart: unless-stopped

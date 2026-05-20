@@ -101,20 +101,57 @@ chown -R app:app /home/app/.ssh && chmod 700 /home/app/.ssh
 chmod 600 /home/app/.ssh/authorized_keys
 ```
 
-### 1.2 装 Docker (含华为云国内镜像加速)
+### 1.2 装 Docker (用华为云镜像源, 避开 download.docker.com 被墙)
+
+> ⚠ **不要用 `curl -fsSL https://get.docker.com | sh`**: 这个脚本会从
+> `download.docker.com` 下载 GPG key, 国内 ECS 出口访问该域名经常 SSL connection
+> reset。直接用华为云 apt 镜像源装。
 
 ```bash
-# 一键脚本
-curl -fsSL https://get.docker.com | sh
+# 1. 基础工具
+apt-get update
+apt-get install -y ca-certificates curl gnupg lsb-release
 
-# 加入开机自启
+# 2. 用华为云镜像源下载 Docker GPG key
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://mirrors.huaweicloud.com/docker-ce/linux/ubuntu/gpg \
+    | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+chmod a+r /etc/apt/keyrings/docker.gpg
+
+# 3. 把 docker-ce 源指向华为云镜像
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
+https://mirrors.huaweicloud.com/docker-ce/linux/ubuntu $(lsb_release -cs) stable" \
+| tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+# 4. 装 Docker Engine + Compose plugin
+apt-get update
+apt-get install -y docker-ce docker-ce-cli containerd.io \
+                   docker-buildx-plugin docker-compose-plugin
+
+# 5. 开机自启 + 给当前用户 docker 组权限
 systemctl enable --now docker
+usermod -aG docker $(whoami)   # 重新登录一次让组权限生效
 
-# 给当前用户加 docker 权限 (省得每次 sudo)
-usermod -aG docker $(whoami)
-# 重新登录一次让组权限生效
+# 6. 验证
+docker --version
+docker compose version
+```
 
-# 配置国内镜像加速 (拉 python:3.12-slim 等基础镜像会快很多)
+如果华为云镜像源访问也异常 (极少见), fallback 到阿里云:
+
+```bash
+curl -fsSL https://mirrors.aliyun.com/docker-ce/linux/ubuntu/gpg \
+    | gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
+https://mirrors.aliyun.com/docker-ce/linux/ubuntu $(lsb_release -cs) stable" \
+| tee /etc/apt/sources.list.d/docker.list > /dev/null
+apt-get update && apt-get install -y docker-ce docker-ce-cli containerd.io \
+                                     docker-buildx-plugin docker-compose-plugin
+```
+
+### 1.2.1 配置镜像加速 (拉 python:3.12-slim 等基础镜像会快很多)
+
+```bash
 mkdir -p /etc/docker
 cat > /etc/docker/daemon.json <<'EOF'
 {
@@ -130,8 +167,8 @@ cat > /etc/docker/daemon.json <<'EOF'
 EOF
 systemctl restart docker
 
-# 验证
-docker info | grep -A 2 "Registry Mirrors"
+# 验证镜像源生效
+docker info | grep -A 4 "Registry Mirrors"
 ```
 
 ### 1.3 (可选) 装 Git
